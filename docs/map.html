@@ -44,7 +44,15 @@
   footer { padding: 0 16px 16px; font-size: 12px; }
   @media (max-width: 900px) { .layout, .controls { grid-template-columns: 1fr; } }
   .label-row { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; }
-  .label-row:first-child { margin-top: 0; }
+  .label-row:first-of-type { margin-top: 0; }
+  #stipe-note { margin-bottom: 16px; border: 1.5px solid #d3e3e5; border-radius: 8px; background: #f2f9f9; }
+  #stipe-note summary { cursor: pointer; padding: 8px 12px; font-size: 14px; font-weight: 700; color: #0a5c73;
+                        list-style: none; display: flex; align-items: center; gap: 8px; }
+  #stipe-note summary::-webkit-details-marker { display: none; }
+  #stipe-note summary::before { content: '\25B8'; transition: transform .15s; }
+  #stipe-note[open] summary::before { transform: rotate(90deg); }
+  #stipe-note summary:hover, #stipe-note summary:focus-visible { background: #d6ecec; border-radius: 6px; outline: none; }
+  #stipe-note p { margin: 0; padding: 2px 12px 10px; font-size: 13px; line-height: 1.5; }
   .label-row .label { margin: 0; }
   .info { position: relative; flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #0a5c73;
           color: #0a5c73; font: italic 700 12px/15px Georgia, serif; text-align: center; cursor: help; }
@@ -65,6 +73,10 @@
 
 <div class="layout">
   <aside class="card">
+    <details id="stipe-note" hidden>
+      <summary>Why stipe density?</summary>
+      <p>A single giant kelp individual can have multiple stipes growing from one holdfast. Stipe density tracks canopy and biomass more closely, which makes it a better measure of forest condition than individual counts alone.</p>
+    </details>
     <div class="label-row"><div class="label" id="hist-label"></div><span class="info" tabindex="0" role="button" aria-label="About this plot">i<span class="tip" role="tooltip">This chart shows how the selected variable density is spread across all 300 m grid cells for the selected 5-year period. Values are the ensemble mean of three climate models (GFDL, IPSL, HAD).</span></span></div><div class="plot"><canvas id="hist"></canvas></div>
     <div class="label-row"><div class="label" id="trend-label"></div><span class="info" tabindex="0" role="button" aria-label="About this plot">i<span class="tip" role="tooltip">This line plot shows the selected variable averaged across all grid cells, in 5-year steps from the 2025 to 2100. Each point is the ensemble mean of three climate models across all grid cells, so the line shows the projected trend over the entire spatial extent.</span></span></div><div class="plot"><canvas id="trend"></canvas></div>
     <div class="label-row"><div class="label" id="lat50-label"></div><span class="info" tabindex="0" role="button" aria-label="About this plot">i<span class="tip" role="tooltip">This plot tracks the latitude that splits California's total projected kelp density in half, with 50% to the north and 50% to the south. A line trending upward means the center of the kelp population is moving poleward over time. The latitude is marked on the map with the dashed orange line.</span></span></div><div class="plot"><canvas id="lat50"></canvas></div>
@@ -114,5 +126,28 @@
   <form method="dialog"><button>Got it</button></form>
 </dialog>
 <script src="app.js"></script>
+<script>
+// Show the "Why stipe density?" note only when giant kelp + density are selected.
+(function () {
+  const note = document.getElementById('stipe-note');
+  const speciesEl = document.getElementById('species');
+  const varEl = document.getElementById('var');
+  function updateStipeNote() {
+    const sp = speciesEl.querySelector('button.active');
+    const opt = varEl.options[varEl.selectedIndex];
+    const spText = sp ? sp.textContent + ' ' + (sp.dataset.species || sp.value || '') : '';
+    const varText = opt ? opt.textContent + ' ' + opt.value : '';
+    const show = /giant|macrocystis/i.test(spText) && /density/i.test(varText);
+    note.hidden = !show;
+    if (!show) note.open = false;
+  }
+  window.updateStipeNote = updateStipeNote;  // call from app.js if it changes selections in code
+  varEl.addEventListener('change', updateStipeNote);
+  speciesEl.addEventListener('click', () => setTimeout(updateStipeNote, 0));
+  new MutationObserver(updateStipeNote).observe(speciesEl, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(updateStipeNote).observe(varEl, { childList: true });
+  updateStipeNote();
+})();
+</script>
 </body>
 </html>
